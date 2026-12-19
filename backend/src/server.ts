@@ -7,7 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import { env, publicRoot, frontendRoot } from './config/env';
+import { env } from './config/env';
+
+const frontendRoot = path.join(env.rootDir, 'frontend');
+const publicRoot = path.join(frontendRoot, 'public');
 import { initDatabase, getDialect, closeDatabase } from './database/client';
 import { runMigrations } from './database/migrate';
 import { closeCache, cacheBackendName } from './services/cache';
@@ -77,8 +80,8 @@ async function main(): Promise<void> {
     res.json({ ok: true, db: getDialect(), cache: cacheBackendName(), time: Date.now() });
   });
 
-  app.use('/api/auth', rateLimit({ name: 'auth-api', windowMs: 60_000, max: 120, keyFn: (req) => clientIp(req) }), authRoutes);
-  app.use('/api/admin', rateLimit({ name: 'admin-api', windowMs: 60_000, max: 600, keyFn: (req) => clientIp(req) }), adminRoutes);
+  app.use('/api/auth', rateLimit({ key: (req: express.Request) => 'auth:' + clientIp(req), limit: 240, windowSeconds: 60 }), authRoutes);
+  app.use('/api/admin', rateLimit({ key: (req: express.Request) => 'admin:' + clientIp(req), limit: 1200, windowSeconds: 60 }), adminRoutes);
   app.use('/api/public', publicRoutes);
   app.use('/api/webhooks', webhookRoutes);
 

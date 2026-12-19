@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export function sidecarPath(filePath: string): string {
-  return `${filePath}.meta.json`;
+  return `${filePath}.json`;
 }
 
 export async function syncRelaySidecar(filePath: string, mime: string | null): Promise<void> {

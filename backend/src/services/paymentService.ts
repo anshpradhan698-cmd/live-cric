@@ -350,9 +350,7 @@ export async function completeSandboxCheckout(params: { orderId: string; viewerI
   const tx = await paymentRepo.getTransactionByOrderId('sandbox', params.orderId);
   if (!tx) throw notFound('Unknown test order');
   if (tx.viewerId !== params.viewerId) throw forbidden('This order belongs to another viewer');
-  if (tx.testMode !== true && tx.testMode !== 1 && (tx.testMode as unknown) !== true) {
-    if (!(tx as unknown as { testMode: boolean }).testMode) throw forbidden('Not a test-mode transaction');
-  }
+  if (!tx.testMode) throw forbidden('Not a test-mode transaction');
   const ok = await settlePaid({
     gateway: 'sandbox',
     orderId: params.orderId,

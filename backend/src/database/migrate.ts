@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Dialect } from './client';
+import { db, type Dialect } from './client';
 
 type Executor = (sql: string, params?: ReadonlyArray<string | number | null>) => Promise<void>;
 
@@ -34,7 +34,6 @@ function loadMigrationFiles(dialect: Dialect): Array<{ version: string; sql: str
  * driver primitives directly so it can run before the client module is ready.
  */
 export async function runMigrations(dialect: Dialect): Promise<void> {
-  const { db } = require('./client');
   const files = loadMigrationFiles(dialect);
 
   await db.query(

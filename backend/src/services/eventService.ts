@@ -10,7 +10,7 @@ import * as eventRepo from '../models/eventRepo';
 import * as mediaRepo from '../models/mediaRepo';
 import * as paymentRepo from '../models/paymentRepo';
 import { writeAudit } from '../models/auditRepo';
-import { getBooleanSetting, getEventSettingsSafe, getNumberSetting, getSetting } from '../models/settingsRepo';
+import { getBooleanSetting, getNumberSetting, getSetting } from '../models/settingsRepo';
 import { adapterByName, resolveStreamProvider, streamingStatus, relayTokenFor, type PlaybackAuth } from '../streaming/providers';
 import * as presence from './presenceService';
 import { gatewayStatus } from '../payments/gateways';

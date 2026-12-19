@@ -297,9 +297,8 @@ export function relayTokenFor(eventId: string, viewerKey: string, ttlSeconds = 6
 
 export function verifyRelayToken(token: string): { e: string; v: string } | null {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { verifyPayload } = require('../security/crypto');
-  const payload = verifyPayload<{ e: string; v: string }>(token);
-  if (!payload || payload.k !== 'relay') return null;
+  const payload = verifyPayload(token) as { k?: string; e?: string; v?: string } | null;
+  if (!payload || payload.k !== 'relay' || !payload.e || !payload.v) return null;
   return { e: payload.e, v: payload.v };
 }
 

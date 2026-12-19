@@ -29,6 +29,10 @@ export function badRequest(message: string, details?: unknown): ApiError {
   return new ApiError(400, message, 'bad_request', details);
 }
 
+export function conflict(message: string, code = 'conflict'): ApiError {
+  return new ApiError(409, message, code);
+}
+
 export function asyncHandler(
   handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown> | unknown,
 ): (req: Request, res: Response, next: NextFunction) => void {
