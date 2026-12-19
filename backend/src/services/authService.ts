@@ -3,7 +3,6 @@
  * TOTP 2FA, recovery codes, session issue/revoke, password reset and audit.
  * Only one administrator exists; there is no public registration endpoint.
  */
-import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { env, baseUrl } from '../config/env';
 import { cache } from './cache';
@@ -94,13 +93,7 @@ export async function setupOwner(params: {
   const email = params.email.trim().toLowerCase();
   const passwordHash = await hashPassword(params.password);
   const secret = generateTotpSecret();
-  const admin = await adminRepo.createAdmin({
-    email,
-    passwordHash,
-    totpSecret: secret,
-    totpEnabled: 0,
-    recoveryCodes: '[]',
-  });
+  const admin = await adminRepo.createAdmin({ email, passwordHash, totpSecret: secret });
   await writeAudit({
     actor: email,
     action: 'owner_setup_started',
@@ -134,7 +127,7 @@ export async function startLogin(params: {
 
   if (!admin) {
     // Equalise timing so unknown emails are not distinguishable.
-    await verifyPassword(params.password, 'scrypt$16384$8$1$aaaaaaaaaaaaaaaaaaaaaa$' + '0'.repeat(128));
+    await verifyPassword(params.password, await dummyHash());
     await writeAudit({ actor: email || 'unknown', action: 'login_failed', ip: params.ip, userAgent: params.userAgent, meta: { reason: 'unknown_account' } });
     throw unauthorized('Invalid email or password');
   }
@@ -222,8 +215,14 @@ async function issueSession(adminId: string, ip: string, userAgent: string): Pro
   return { sessionToken: token, csrfToken, expiresAt };
 }
 
-function hashRecoveryCodes(codes: string[]): string {
-  return JSON.stringify(codes.map((code) => sha256(code.toUpperCase())));
+function hashRecoveryCodes(codes: string[]): string[] {
+  return codes.map((code) => sha256(code.toUpperCase()));
+}
+
+let timingDummyHash: string | null = null;
+async function dummyHash(): Promise<string> {
+  if (!timingDummyHash) timingDummyHash = await hashPassword(randomToken(16));
+  return timingDummyHash;
 }
 
 /**
@@ -292,7 +291,7 @@ export async function verifySecondFactor(params: {
     const codes = generateRecoveryCodes(8);
     recoveryCodes = codes;
     await adminRepo.updateAdmin(admin.id, {
-      totpEnabled: 1,
+      totpEnabled: true,
       recoveryCodes: hashRecoveryCodes(codes),
       failedAttempts: 0,
       lockedUntil: null,
@@ -307,7 +306,7 @@ export async function verifySecondFactor(params: {
     });
   } else if (usedRecovery) {
     const remaining = admin.recoveryCodes.filter((entry) => entry !== usedRecovery);
-    await adminRepo.updateAdmin(admin.id, { recoveryCodes: JSON.stringify(remaining) });
+    await adminRepo.updateAdmin(admin.id, { recoveryCodes: remaining });
     await writeAudit({
       actor: admin.email,
       action: 'recovery_code_used',
@@ -476,7 +475,7 @@ export async function disableSecondFactor(params: {
   const codes = generateRecoveryCodes(8);
   await adminRepo.updateAdmin(params.admin.id, {
     totpSecret: secret,
-    totpEnabled: 1,
+    totpEnabled: true,
     recoveryCodes: hashRecoveryCodes(codes),
   });
   await adminRepo.revokeAllSessions(params.admin.id, params.sessionId);
@@ -500,4 +499,3 @@ export function requireStrongPasswordTester(password: string): boolean {
   }
 }
 
-export { crypto };
