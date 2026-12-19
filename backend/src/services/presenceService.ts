@@ -84,11 +84,11 @@ export async function eventPaymentSummary(eventId: string): Promise<{
 }> {
   const [revenue, access] = await Promise.all([paymentRepo.revenueStats(eventId), paymentRepo.listAccess(eventId, { limit: 1 })]);
   return {
-    paidCount: revenue.paidCount,
-    revenue: revenue.revenue,
-    pendingCount: revenue.pendingCount,
-    failedCount: revenue.failedCount,
-    refunded: revenue.refunded,
+    paidCount: revenue.successfulPayments,
+    revenue: revenue.revenueMinor,
+    pendingCount: revenue.pendingPayments,
+    failedCount: revenue.failedPayments,
+    refunded: revenue.refundedAmountMinor,
     accessTotal: access.total,
   };
 }
