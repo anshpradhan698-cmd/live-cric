@@ -65,7 +65,8 @@ export async function createCheckout(params: {
   ip: string;
   userAgent: string;
 }): Promise<CheckoutSession> {
-  const event = await eventRepo.getEventBySlug(params.slug);
+  // Checkout links use the event's checkout token; also accept the public slug.
+  const event = (await eventRepo.getEventBySlug(params.slug)) ?? (await eventRepo.getEventByCheckoutToken(params.slug));
   if (!event) throw notFound('Event not found');
   await assertPurchasable(event);
 

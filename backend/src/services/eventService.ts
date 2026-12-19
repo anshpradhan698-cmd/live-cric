@@ -762,10 +762,7 @@ export async function publicEventPayload(slug: string, viewerId: string | null, 
     allowQualitySelect: settings?.allowQualitySelect ?? true,
     program: programView,
     playback,
-    relayToken:
-      playback && playback.kind === 'relay' && viewerId
-        ? null // relay token is embedded in playback.url
-        : null,
+    checkoutUrl: `/pay/${event.checkoutToken}`,
   };
 }
 

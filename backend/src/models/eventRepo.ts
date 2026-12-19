@@ -161,6 +161,11 @@ export async function getEventByCheckoutToken(token: string): Promise<BroadcastE
   return result.rows[0] ? mapEvent(result.rows[0]) : null;
 }
 
+export async function getEventByCheckoutToken(token: string): Promise<BroadcastEvent | null> {
+  const result = await db.query('SELECT * FROM events WHERE checkout_token = ? LIMIT 1', [token]);
+  return result.rows[0] ? mapEvent(result.rows[0]) : null;
+}
+
 export async function listEvents(params: { includeArchived?: boolean; limit?: number; offset?: number } = {}): Promise<{
   events: BroadcastEvent[];
   total: number;
