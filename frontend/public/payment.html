@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Checkout</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="stylesheet" href="/assets/css/public.css">
+</head>
+<body data-page="payment">
+  <div class="solo-wrap">
+    <main class="solo-card">
+      <div class="solo-brand">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <h1>Secure Checkout</h1>
+      </div>
+
+      <div class="pay-state" id="pay-loading">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Preparing your secure checkout…</span>
+      </div>
+
+      <div id="pay-content" hidden>
+        <h2 id="pay-title">Event access</h2>
+        <p class="small muted" id="pay-sub">Complete your payment to unlock this live broadcast.</p>
+
+        <div class="summary">
+          <div class="summary-row">
+            <span class="k">Event</span>
+            <span class="v" id="sum-event"></span>
+          </div>
+          <div class="summary-row">
+            <span class="k">Payment method</span>
+            <span class="v" id="sum-gateway"></span>
+          </div>
+          <div class="summary-row total">
+            <span class="k">Amount</span>
+            <span class="v" id="sum-amount"></span>
+          </div>
+        </div>
+
+        <div class="notice notice-warn" id="pay-testmode" hidden>
+          <strong>Test mode</strong> — the payment gateway is not configured with live credentials, so this checkout uses a simulated sandbox payment. No real money is charged.
+        </div>
+        <div class="notice notice-info" id="pay-gateway-note" hidden></div>
+        <div class="notice notice-err" id="pay-error" hidden></div>
+        <div class="notice notice-ok" id="pay-success" hidden></div>
+
+        <button class="btn btn-block" id="pay-btn" type="button">Pay securely</button>
+        <div class="pay-state" id="pay-polling" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Waiting for payment confirmation from the gateway…</span>
+        </div>
+
+        <p class="secure-note center">Payments are verified on our server through the payment gateway webhook. Access is granted only after successful verification.</p>
+        <p class="center"><a class="muted small" id="back-link" href="/">← Back to event</a></p>
+      </div>
+
+      <div class="notice notice-err" id="pay-fatal" hidden></div>
+      <p class="center" id="pay-back-wrap" hidden><a class="muted small" href="/">← Go back</a></p>
+    </main>
+  </div>
+  <script src="/assets/js/api.js" defer></script>
+  <script src="/assets/js/public.js" defer></script>
+</body>
+</html>

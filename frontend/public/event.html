@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Event</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="stylesheet" href="/assets/css/public.css">
+</head>
+<body data-page="event">
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Private Live home">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>PRIVATE LIVE</span>
+      </a>
+      <div class="eye-pill" id="eye-pill" hidden title="Currently connected viewers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"></path>
+          <circle cx="12" cy="12" r="3.2"></circle>
+        </svg>
+        <span class="eye-num" id="viewer-count">0</span>
+        <span id="viewer-label">watching</span>
+      </div>
+    </header>
+
+    <section class="event-head" id="event-head" hidden>
+      <h1 class="event-title" id="event-title"></h1>
+      <div class="event-meta">
+        <span class="badge" id="status-badge"></span>
+        <span class="meta-text" id="scheduled-text" hidden></span>
+        <span class="meta-text" id="price-text" hidden></span>
+      </div>
+    </section>
+
+    <main class="player-shell" id="player-shell" hidden>
+      <div class="stage" id="stage">
+        <video id="video" playsinline webkit-playsinline preload="auto" hidden></video>
+        <img id="image-view" alt="Presentation slide" hidden>
+        <div class="stage-idle" id="stage-idle" hidden></div>
+        <span class="live-tag" id="live-tag" hidden>LIVE</span>
+        <div class="eye-pill stage-eye" id="stage-eye" hidden title="Currently connected viewers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"></path>
+            <circle cx="12" cy="12" r="3.2"></circle>
+          </svg>
+          <span class="eye-num" id="stage-viewer-count">0</span>
+          <span id="stage-viewer-label">watching</span>
+        </div>
+        <div class="stage-veil" id="stage-veil" hidden>
+          <div class="spinner" id="veil-spinner" hidden></div>
+          <button class="big-play" id="big-play" type="button" aria-label="Play broadcast" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+          </button>
+          <h2 id="veil-title"></h2>
+          <p id="veil-text"></p>
+          <button class="btn" id="veil-action" type="button" hidden></button>
+        </div>
+      </div>
+      <div class="controls" id="controls" hidden>
+        <button class="ctl ctl-icon" id="btn-play" type="button" aria-label="Play or pause" disabled>
+          <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"></path></svg>
+        </button>
+        <div class="vol-wrap">
+          <button class="ctl ctl-icon" id="btn-mute" type="button" aria-label="Mute or unmute">
+            <svg id="icon-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+            </svg>
+            <svg id="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+              <path d="m16 9 5 5M21 9l-5 5"></path>
+            </svg>
+          </button>
+          <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+        </div>
+        <select class="ctl" id="quality-select" aria-label="Playback quality" hidden></select>
+        <span class="controls-spacer"></span>
+        <button class="ctl" id="btn-pip" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor"></rect>
+          </svg>
+          <span>PiP</span>
+        </button>
+        <button class="ctl ctl-icon" id="btn-fullscreen" type="button" aria-label="Full screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="player-status" id="player-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <section class="panel paywall" id="paywall" hidden>
+      <p class="muted small">Access required to watch this broadcast</p>
+      <div class="price" id="paywall-price"></div>
+      <p class="price-note" id="paywall-note">One-time payment for this event</p>
+      <a class="btn btn-block" id="paywall-btn" href="/">Pay &amp; Watch</a>
+      <p class="secure-note">Access is granted only after the payment gateway confirms your payment on the server. Every viewer pays individually.</p>
+    </section>
+
+    <section class="panel" id="desc-panel" hidden>
+      <p class="event-desc" id="event-desc"></p>
+    </section>
+
+    <section class="panel center" id="message-panel" hidden>
+      <h2 id="message-title"></h2>
+      <p class="muted" id="message-text"></p>
+    </section>
+
+    <p class="foot-note" id="foot-note" hidden></p>
+  </div>
+  <script src="/assets/js/api.js" defer></script>
+  <script src="/assets/js/public.js" defer></script>
+</body>
+</html>
