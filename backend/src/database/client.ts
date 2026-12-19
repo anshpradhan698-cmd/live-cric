@@ -10,6 +10,7 @@
  * Timestamps are stored as BIGINT epoch milliseconds; booleans as 0/1 integers;
  * JSON payloads as TEXT. This keeps both drivers byte-compatible.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Pool } from 'pg';
