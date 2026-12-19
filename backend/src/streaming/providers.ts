@@ -13,7 +13,7 @@
  */
 import crypto from 'node:crypto';
 import { env } from '../config/env';
-import { signPayload, randomToken, hmacBase64Url, sha256 } from '../security/crypto';
+import { signPayload, verifyPayload, randomToken, hmacBase64Url, sha256 } from '../security/crypto';
 import { ApiError } from '../middleware/errors';
 
 export type PlaybackKind = 'hls' | 'relay';
