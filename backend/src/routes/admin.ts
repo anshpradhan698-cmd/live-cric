@@ -16,6 +16,8 @@ import * as eventService from '../services/eventService';
 import * as presence from '../services/presenceService';
 import * as paymentService from '../services/paymentService';
 import * as authService from '../services/authService';
+import { streamingStatus } from '../streaming/providers';
+import { getBooleanSetting, getNumberSetting } from '../models/settingsRepo';
 import * as eventRepo from '../models/eventRepo';
 import * as paymentRepo from '../models/paymentRepo';
 import * as mediaRepo from '../models/mediaRepo';
@@ -69,7 +71,10 @@ router.get('/overview', asyncHandler(async (req, res) => {
     return acc;
   }, {});
   const liveViewers = (await Promise.all(active.map((e) => presence.activeViewerCount(e.id)))).reduce((a, b) => a + b, 0);
+  const heartbeat = await getNumberSetting('heartbeat_seconds', 5);
   res.json({
+    heartbeatSeconds: heartbeat,
+    streaming: streamingStatus(),
     serverTime: Date.now(),
     events: { total, counts, live: active.map((e) => eventService.eventView(e, requestOrigin(req))) },
     activeViewers: liveViewers,
@@ -99,11 +104,7 @@ const eventCreateSchema = z.object({
 router.get('/events', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req.query as Record<string, unknown>, 100);
   const includeArchived = String(req.query.includeArchived ?? '') === '1' || String(req.query.includeArchived ?? '') === 'true';
-  const [{ events, total }, streamStatus] = await Promise.all([
-    eventRepo.listEvents({ includeArchived, limit, offset }),
-    Promise.resolve(eventService.publicEventPayload ? undefined : undefined),
-  ]);
-  void streamStatus;
+  const { events, total } = await eventRepo.listEvents({ includeArchived, limit, offset });
   const views = await Promise.all(
     events.map(async (event) => {
       const view = eventService.eventView(event, requestOrigin(req));
@@ -403,6 +404,8 @@ const SETTING_LIMITS: Record<string, (value: string) => string> = {
 };
 
 router.get('/settings', asyncHandler(async (_req, res) => {
+  const [shutdown] = await Promise.all([getBooleanSetting('emergency_shutdown')]);
+  void shutdown;
   res.json({
     settings: await getAllSettings(),
     defaults: SETTING_DEFAULTS,
@@ -426,7 +429,7 @@ router.put('/settings', asyncHandler(async (req, res) => {
   const raw = (req.body ?? {}) as Record<string, unknown>;
   const updated: string[] = [];
   for (const [key, value] of Object.entries(raw)) {
-    if (!(key in SETTING_DEFAULTS)) continue;
+    if (!(key in SETTING_DEFAULTS) || key === 'max_events_per_page') continue;
     let str = String(value ?? '').trim();
     if (SETTING_LIMITS[key]) str = SETTING_LIMITS[key](str);
     if (key === 'emergency_message' || key === 'platform_name' || key === 'support_email') {
