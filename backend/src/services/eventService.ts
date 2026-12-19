@@ -364,7 +364,22 @@ export async function transitionEvent(id: string, action: TransitionAction, ctx:
   } else if (action === 'resume') {
     if (event.status !== 'paused') throw conflict('Only a paused event can be resumed');
     await eventRepo.updateEvent(id, { status: 'live' });
-    await updateSessionStatus(id, program?.epoch ?? null, 'live');
+    // Freeze-aware media timeline: the paused period must not advance the program clock.
+    const pausedSince = event.updatedAt ?? timestamp;
+    const shift = Math.max(0, timestamp - pausedSince);
+    if (program && program.mode === 'media' && program.mediaStartedAt != null && !program.mediaPaused) {
+      await eventRepo.upsertProgramState(id, { mediaStartedAt: program.mediaStartedAt + shift });
+    }
+    // The built-in relay is a per-epoch file: resume starts a fresh epoch so
+    // the studio publishes a new WebM header and viewers get a clean player.
+    const relayEpoch = event.streamProvider === 'relay' ? randomToken(8) : null;
+    if (relayEpoch) {
+      await eventRepo.upsertProgramState(id, { epoch: relayEpoch });
+      await updateSessionStatus(id, program?.epoch ?? null, 'ended');
+      await recordSession(event, relayEpoch, 'live');
+    } else {
+      await updateSessionStatus(id, program?.epoch ?? null, 'live');
+    }
     await writeAudit({ actor: ctx.actor, action: 'broadcast_resumed', targetType: 'event', targetId: id, ip: ctx.ip, userAgent: ctx.userAgent });
   } else if (action === 'end') {
     if (event.status !== 'live' && event.status !== 'paused') throw conflict('Only a live or paused event can be ended');
@@ -502,13 +517,22 @@ export async function setProgram(
       mediaPaused: false,
     });
   } else if (patch.mode === 'screen') {
+    // Built-in relay: returning to screen starts a new epoch so the publisher
+    // begins a fresh WebM header and viewers re-attach with a clean buffer.
+    const needsNewEpoch = event.streamProvider === 'relay' && (current.mode !== 'screen' || !current.epoch);
+    const epoch = needsNewEpoch ? randomToken(8) : undefined;
     program = await eventRepo.upsertProgramState(eventId, {
       mode: 'screen',
       mediaId: null,
       mediaStartedAt: null,
       mediaPositionMs: 0,
       mediaPaused: false,
+      ...(epoch ? { epoch } : {}),
     });
+    if (epoch) {
+      await updateSessionStatus(eventId, current.epoch, 'ended');
+      await recordSession(event, epoch, 'live');
+    }
   } else {
     const mediaId = patch.mediaId ?? current.mediaId;
     if (!mediaId) throw badRequest('Choose a media asset to put on air');

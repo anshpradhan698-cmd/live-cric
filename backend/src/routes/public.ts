@@ -10,6 +10,7 @@ import { rateLimit } from '../middleware/rateLimit';
 import { ApiError, asyncHandler, badRequest, forbidden, notFound } from '../middleware/errors';
 import { verifyPayload } from '../security/crypto';
 import { verifyRelayToken } from '../streaming/providers';
+import { resolveRelayLiveEdge } from '../services/relayService';
 import * as eventService from '../services/eventService';
 import * as paymentService from '../services/paymentService';
 import * as presence from '../services/presenceService';
@@ -178,10 +179,43 @@ router.get('/stream/:eventId', asyncHandler(async (req, res) => {
   res.flushHeaders?.();
 
   let offset = 0;
+  let headerEnd = 0;
   let closed = false;
   req.on('close', () => { closed = true; });
   let tick = 0;
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const writeFrame = async (bytes: Buffer): Promise<void> => {
+    const header = Buffer.alloc(4);
+    header.writeUInt32BE(bytes.length, 0);
+    if (!res.write(Buffer.concat([header, bytes]))) {
+      await once(res, 'drain');
+    }
+  };
+
+  // Live edge: viewers joining mid-broadcast get the init header followed by
+  // the newest clusters (bounded backlog) instead of the whole file from 0.
+  try {
+    const snapshot = await fs.promises.readFile(file);
+    if (snapshot.length > 0) {
+      const edge = resolveRelayLiveEdge(snapshot);
+      if (edge.initEnd > 0 && edge.start > 0) {
+        headerEnd = edge.initEnd;
+        offset = edge.start;
+      }
+    }
+  } catch { /* stream file not created yet */ }
+  if (headerEnd > 0 && offset > 0) {
+    try {
+      const handle = await fs.promises.open(file, 'r');
+      try {
+        const init = Buffer.alloc(headerEnd);
+        const { bytesRead } = await handle.read(init, 0, headerEnd, 0);
+        if (bytesRead > 0) await writeFrame(init.subarray(0, bytesRead));
+      } finally {
+        await handle.close();
+      }
+    } catch { offset = 0; }
+  }
 
   while (!closed) {
     tick += 1;
@@ -199,11 +233,7 @@ router.get('/stream/:eventId', asyncHandler(async (req, res) => {
           const { bytesRead } = await handle.read(buffer, 0, length, offset);
           if (!bytesRead) break;
           offset += bytesRead;
-          const header = Buffer.alloc(4);
-          header.writeUInt32BE(bytesRead, 0);
-          if (!res.write(Buffer.concat([header, buffer.subarray(0, bytesRead)]))) {
-            await once(res, 'drain');
-          }
+          await writeFrame(buffer.subarray(0, bytesRead));
         }
       } finally {
         await handle.close();
